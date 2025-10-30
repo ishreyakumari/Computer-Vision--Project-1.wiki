@@ -135,3 +135,56 @@ A successful shadow removal system should:
 [2] OpenCV Q&A Forum – [How to detect and remove shadows](https://answers.opencv.org/question/179173/how-to-detect-and-remove-shadows/)
 
 ---
+
+
+Python Implementation:
+
+import cv2
+import numpy as np
+
+def hsv_shadow_detection(image_path):
+    # 1. Load image
+    img = cv2.imread(image_path)
+    if img is None:
+        raise FileNotFoundError("Image not found.")
+
+    # 2. Convert to HSV color space
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, v = cv2.split(hsv)
+
+    # 3. Smooth the Value (V) channel
+    v_blur = cv2.GaussianBlur(v, (5, 5), 0)
+
+    # 4. Adaptive threshold on V channel
+    shadow_mask = cv2.adaptiveThreshold(v_blur, 255,
+                                        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                        cv2.THRESH_BINARY_INV,
+                                        31, 5)
+
+    # 5. Morphological operations to refine the mask
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    shadow_mask = cv2.morphologyEx(shadow_mask, cv2.MORPH_OPEN, kernel)
+    shadow_mask = cv2.morphologyEx(shadow_mask, cv2.MORPH_CLOSE, kernel)
+
+    # 6. Optional: remove small regions
+    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(shadow_mask)
+    min_area = 100  # pixels
+    clean_mask = np.zeros_like(shadow_mask)
+    for i in range(1, num_labels):
+        if stats[i, cv2.CC_STAT_AREA] >= min_area:
+            clean_mask[labels == i] = 255
+
+    # 7. Visualize shadow areas on original image
+    overlay = img.copy()
+    overlay[clean_mask == 255] = (0, 0, 255)  # red overlay for shadows
+    result = cv2.addWeighted(img, 0.7, overlay, 0.3, 0)
+
+    # 8. Show results
+    cv2.imshow("Original", img)
+    cv2.imshow("Shadow Mask", clean_mask)
+    cv2.imshow("Shadow Overlay", result)
+    cv2.waitKey(0)
+    cv2.destroyAllWindows()
+
+# Example use:
+# hsv_shadow_detection("example_image.jpg")
