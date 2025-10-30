@@ -136,9 +136,9 @@ A successful shadow removal system should:
 
 ---
 
+## 🧠 Python Implementation — HSV Shadow Detection
 
-Python Implementation:
-
+```python
 import cv2
 import numpy as np
 
